@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>智慧医院改进策略与模块规划</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif;
+    background: #e8ecf1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 20px;
+  }
+
+  /* 白板容器 */
+  .whiteboard {
+    width: 1366px;
+    min-height: 880px;
+    background: linear-gradient(135deg, #fefefe 0%, #f9fafb 50%, #f5f5f5 100%);
+    border: 3px solid #c0c7cf;
+    border-radius: 6px;
+    box-shadow:
+      0 2px 4px rgba(0,0,0,0.06),
+      0 8px 24px rgba(0,0,0,0.12),
+      inset 0 1px 0 rgba(255,255,255,0.8);
+    padding: 28px 36px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    /* 白板边框装饰 */
+    position: relative;
+  }
+  .whiteboard::before {
+    content: '';
+    position: absolute;
+    top: 8px; left: 8px; right: 8px; bottom: 8px;
+    border: 2px solid #dce1e8;
+    border-radius: 3px;
+    pointer-events: none;
+  }
+
+  /* 磁吸圆钉装饰 */
+  .magnet {
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, #f0f0f0, #a0a8b0);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.25);
+    z-index: 2;
+  }
+  .magnet:nth-child(1) { top: 14px; left: 14px; }
+  .magnet:nth-child(2) { top: 14px; right: 14px; }
+  .magnet:nth-child(3) { bottom: 14px; left: 14px; }
+  .magnet:nth-child(4) { bottom: 14px; right: 14px; }
+
+  /* ===== 标题区 ===== */
+  .header {
+    text-align: center;
+    padding: 10px 20px 14px;
+    border-bottom: 3px solid #e0e5ea;
+    position: relative;
+    z-index: 1;
+  }
+  .header h1 {
+    font-size: 2rem;
+    font-weight: 900;
+    color: #1a3a5c;
+    letter-spacing: 2px;
+    margin-bottom: 4px;
+  }
+  .header h1 .icon { font-size: 1.8rem; }
+  .header .subtitle {
+    font-size: 0.95rem;
+    color: #5a7a9a;
+    font-weight: 500;
+    letter-spacing: 1px;
+  }
+
+  /* ===== 主体两栏 ===== */
+  .main {
+    display: flex;
+    gap: 24px;
+    flex: 1;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ===== 左栏：改进策略 ===== */
+  .strategies {
+    width: 440px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .section-label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #7a8fa0;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+    padding-left: 2px;
+  }
+
+  .strategy-card {
+    background: #fff;
+    border-radius: 8px;
+    padding: 16px 18px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.04);
+    border-left: 5px solid #ccc;
+    transition: transform 0.15s;
+  }
+  .strategy-card:hover { transform: translateX(3px); }
+
+  .strategy-card .card-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .strategy-card .card-header .badge {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #fff;
+    padding: 3px 10px;
+    border-radius: 12px;
+    letter-spacing: 1px;
+  }
+  .strategy-card .card-header .card-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #2c3e50;
+  }
+  .strategy-card .card-items {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding-left: 4px;
+  }
+  .strategy-card .card-items .item {
+    font-size: 0.82rem;
+    color: #4a5568;
+    line-height: 1.5;
+    padding-left: 14px;
+    position: relative;
+  }
+  .strategy-card .card-items .item::before {
+    content: '▸';
+    position: absolute;
+    left: 0;
+    font-size: 0.65rem;
+    top: 2px;
+  }
+
+  /* 战略层 — 蓝 */
+  .card-blue { border-left-color: #4A90D9; }
+  .card-blue .badge { background: #4A90D9; }
+  .card-blue .item::before { color: #4A90D9; }
+  /* 管理层 — 绿 */
+  .card-green { border-left-color: #5CB85C; }
+  .card-green .badge { background: #5CB85C; }
+  .card-green .item::before { color: #5CB85C; }
+  /* 业务层 — 橙 */
+  .card-orange { border-left-color: #F0AD4E; }
+  .card-orange .badge { background: #F0AD4E; }
+  .card-orange .item::before { color: #F0AD4E; }
+  /* 技术层 — 紫 */
+  .card-purple { border-left-color: #8E44AD; }
+  .card-purple .badge { background: #8E44AD; }
+  .card-purple .item::before { color: #8E44AD; }
+
+  /* ===== 右栏：模块计划 ===== */
+  .modules {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .module-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto auto auto;
+    gap: 10px;
+    flex: 1;
+  }
+
+  .module-card {
+    background: #fff;
+    border-radius: 8px;
+    padding: 14px 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.04);
+    border-top: 4px solid #5a8cb0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .module-card:nth-child(2) { border-top-color: #e0825c; }
+  .module-card:nth-child(3) { border-top-color: #6c9ec4; }
+  .module-card:nth-child(4) { border-top-color: #c48a56; }
+  .module-card:nth-child(5) { border-top-color: #7089b0; }
+  .module-card:nth-child(6) { border-top-color: #7eae8a; }
+  .module-card:nth-child(7) { border-top-color: #a07cbc; }
+  .module-card:nth-child(8) { border-top-color: #5a9e96; }
+
+  .module-card .mod-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .module-card .mod-num {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .module-card:nth-child(1) .mod-num { background: #5a8cb0; }
+  .module-card:nth-child(2) .mod-num { background: #e0825c; }
+  .module-card:nth-child(3) .mod-num { background: #6c9ec4; }
+  .module-card:nth-child(4) .mod-num { background: #c48a56; }
+  .module-card:nth-child(5) .mod-num { background: #7089b0; }
+  .module-card:nth-child(6) .mod-num { background: #7eae8a; }
+  .module-card:nth-child(7) .mod-num { background: #a07cbc; }
+  .module-card:nth-child(8) .mod-num { background: #5a9e96; }
+
+  .module-card .mod-title {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #2c3e50;
+  }
+  .module-card .mod-items {
+    font-size: 0.78rem;
+    color: #4a5568;
+    line-height: 1.55;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .module-card .mod-items .mi {
+    padding-left: 8px;
+    position: relative;
+  }
+  .module-card .mod-items .mi::before {
+    content: '•';
+    position: absolute;
+    left: -2px;
+    color: #aab5c0;
+  }
+
+  /* ===== 底部 KPI 栏 ===== */
+  .kpi-bar {
+    display: flex;
+    gap: 24px;
+    justify-content: center;
+    align-items: center;
+    padding: 12px 20px;
+    background: linear-gradient(135deg, #1a3a5c, #234b73);
+    border-radius: 8px;
+    color: #fff;
+    position: relative;
+    z-index: 1;
+  }
+  .kpi-bar .kpi-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    opacity: 0.8;
+    letter-spacing: 1px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .kpi-bar .kpi-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 16px;
+    border-right: 1px solid rgba(255,255,255,0.2);
+  }
+  .kpi-bar .kpi-item:last-child { border-right: none; }
+  .kpi-bar .kpi-key {
+    font-size: 0.8rem;
+    opacity: 0.75;
+  }
+  .kpi-bar .kpi-val {
+    font-size: 1rem;
+    font-weight: 800;
+    color: #5cc0e6;
+  }
+  .kpi-bar .kpi-arrow { color: #5cc0e6; margin: 0 2px; font-weight: 700; }
+
+  /* ===== 响应式 ===== */
+  @media (max-width: 1400px) {
+    .whiteboard { width: 100%; }
+    .main { flex-direction: column; }
+    .strategies { width: 100%; }
+  }
+
+  @media print {
+    body { background: #fff; }
+    .whiteboard {
+      box-shadow: none;
+      border: 2px solid #ccc;
+      width: 100%;
+      min-height: auto;
+    }
+    .strategy-card:hover, .module-card:hover { transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="whiteboard">
+
+  <!-- 磁吸钉 -->
+  <div class="magnet"></div>
+  <div class="magnet"></div>
+  <div class="magnet"></div>
+  <div class="magnet"></div>
+
+  <!-- 标题 -->
+  <div class="header">
+    <h1><span class="icon">🏥</span> 智慧医院改进策略与模块规划</h1>
+    <p class="subtitle">示例 · 2026 年度信息化建设路线图 · 数字化转型升级方案</p>
+  </div>
+
+  <!-- 主体两栏 -->
+  <div class="main">
+
+    <!-- 左栏：改进策略 -->
+    <div class="strategies">
+      <div class="section-label">📌 Part 1 · 改进策略</div>
+
+      <!-- 战略层 -->
+      <div class="strategy-card card-blue">
+        <div class="card-header">
+          <span class="badge">战略层</span>
+          <span class="card-title">顶层设计与数字化转型</span>
+        </div>
+        <div class="card-items">
+          <div class="item">数字化转型三年路线图（2026-2028）：从信息化 → 数字化 → 智慧化三阶段推进</div>
+          <div class="item">智慧医院评级目标：电子病历系统应用水平评级 六级、医院信息互联互通标准化成熟度 四级甲等</div>
+          <div class="item">构建数据驱动决策体系：院长驾驶舱 + 科室运营看板 + 实时质量指标监测</div>
+          <div class="item">互联网医院运营战略：在线复诊 / 电子处方流转 / 商保直付 / 健康管理闭环</div>
+        </div>
+      </div>
+
+      <!-- 管理层 -->
+      <div class="strategy-card card-green">
+        <div class="card-header">
+          <span class="badge">管理层</span>
+          <span class="card-title">组织变革与项目治理</span>
+        </div>
+        <div class="card-items">
+          <div class="item">设立 CIO / CDO 岗位，组建信息化领导小组，明确 IT 治理架构与决策权责</div>
+          <div class="item">跨部门联合项目组机制：临床-信息-管理三方协同，打破科室壁垒</div>
+          <div class="item">敏捷 + 瀑布混合项目管理：核心系统稳健交付 + 创新应用快速迭代</div>
+          <div class="item">供应商生态管理：核心系统自研可控，外围系统择优采购，建立供应商评估与淘汰机制</div>
+        </div>
+      </div>
+
+      <!-- 业务层 -->
+      <div class="strategy-card card-orange">
+        <div class="card-header">
+          <span class="badge">业务层</span>
+          <span class="card-title">流程再造与体验优化</span>
+        </div>
+        <div class="card-items">
+          <div class="item">患者全流程体验闭环：诊前智能导诊 → 诊中一站式服务 → 诊后随访管理，全程无纸化</div>
+          <div class="item">临床路径标准化与变异分析：基于 DRG/DIP 的病种路径模板 + 变异率自动统计</div>
+          <div class="item">闭环管理体系建设：医嘱执行闭环、药房发药闭环、护理操作闭环、收费对账闭环</div>
+          <div class="item">日间手术 + 多学科会诊（MDT）流程再造：线上申请-审核-排期-执行全链路数字化</div>
+        </div>
+      </div>
+
+      <!-- 技术层 -->
+      <div class="strategy-card card-purple">
+        <div class="card-header">
+          <span class="badge">技术层</span>
+          <span class="card-title">架构演进与安全保障</span>
+        </div>
+        <div class="card-items">
+          <div class="item">微服务 + 中台架构持续演进：业务中台、数据中台、AI 中台三大支柱并行建设</div>
+          <div class="item">数据中台核心能力：OneID（统一患者标识）、OneModel（统一数据模型）、OneService（统一数据服务）</div>
+          <div class="item">AI 能力平台化：模型训练 → 评测 → 部署 → 监控 → 迭代全流程 MLOps 体系</div>
+          <div class="item">零信任安全架构 + 隐私计算：网络微分段、API 网关鉴权、联邦学习保护患者隐私数据</div>
+          <div class="item">国产化适配（信创）：操作系统、数据库、中间件全面适配国产化技术栈</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右栏：模块计划 -->
+    <div class="modules">
+      <div class="section-label">📋 Part 2 · 各模块核心计划</div>
+      <div class="module-grid">
+
+        <!-- 1. 门诊服务 -->
+        <div class="module-card">
+          <div class="mod-header">
+            <span class="mod-num">1</span>
+            <span class="mod-title">门诊服务</span>
+          </div>
+          <div class="mod-items">
+            <div class="mi">智能分诊引擎：NLP 症状解析 + 医学知识图谱推理，准确率目标 ≥ 90%</div>
+            <div class="mi">统一预约资源池：挂号-检查-床位-手术室四维资源联动调度</div>
+            <div class="mi">一站式门诊服务中心：挂号/缴费/取药/打印一站完成，窗口等候 ≤ 8min</div>
+          </div>
+        </div>
+
+        <!-- 2. 住院服务 -->
+        <div class="module-card">
+          <div class="mod-header">
+            <span class="mod-num">2</span>
+            <span class="mod-title">住院服务</span>
+          </div>
+          <div class="mod-items">
+            <div class="mi">智慧病房：生命体征物联网（体温/心率/血压连续监测）+ 智能床旁交互终端</div>
+            <div class="mi">移动护理全覆盖：PDA 床旁扫码 + 移动查房 App + 护理文书语音录入</div>
+            <div class="mi">VTE 风险评估 + CDSS 临床决策支持：规则引擎 + 机器学习双引擎驱动</div>
+          </div>
+        </div>
+
+        <!-- 3. 医技服务 -->
+        <div class="module-card">
+          <div class="mod-header">
+            <span class="mod-num">3</span>
+            <span class="mod-title">医技服务</span>
+          </div>
+          <div class="mod-items">
+            <div class="mi">PACS + AI 影像辅助诊断：肺结节检测（灵敏度 ≥ 95%）、骨折识别、眼底糖网筛查</div>
+            <div class="mi">检验全自动化流水线：采血贴标 → 轨道传输 → 自动离心/上机/审核全流程无人化</div>
+            <div class="mi">手术麻醉信息系统 + 机器人辅助手术：术中生命体征实时采集与预警</div>
+          </div>
+        </div>
+
+        <!-- 4. 药事管理 -->
+        <div class="module-card">
+          <div class="mod-header">
+            <span class="mod-num">4</span>
+            <span class="mod-title">药事管理</span>
+          </div>
+          <div class="mod-items">
+            <div class="mi">处方前置审核：药品规则引擎 + AI 审方模型，拦截率目标 ≥ 95%</div>
+            <div class="mi">SPD 院内耗材供应链精益管理：定数包 / 消耗结算 / 智能补货 / 效期预警</div>
+            <div class="mi">合理用药监测：药物相互作用(DDI)、过敏史、剂量范围、特殊人群全方位预警</div>
+          </div>
+        </div>
+
+        <!-- 5. 电子病历 -->
+        <div class="module-card">
+          <div class="mod-header">
+            <span class="mod-num">5</span>
+            <span class="mod-title">电子病历</span>
+          </div>
+          <div class="mod-items">
+            <div class="mi">结构化专科病历模板：内科/外科/妇产/儿科等各专科模板，自然语言与结构化混合录入</div>
+            <div class="mi">智能语音录入：医疗领域专用 ASR + NLP 后处理，识别准确率 ≥ 97%</div>
+            <div class="mi">病历内涵质控引擎：完整性 + 逻辑一致性 + 诊疗规范性三层次自动质控</div>
+          </div>
+        </div>
+
+        <!-- 6. 数据中台 -->
+        <div class="module-card">
+          <div class="mod-header">
+            <span class="mod-num">6</span>
+            <span class="mod-title">数据中台</span>
+          </div>
+          <div class="mod-items">
+            <div class="mi">患者 360 全景视图：院内就诊 + 院外随访 + 可穿戴设备数据全维度汇聚</div>
+            <div class="mi">主数据管理（MDM）+ 医学术语标准化：ICD-11 / SNOMED CT / LOINC 映射</div>
+            <div class="mi">实时数仓 + 数据湖双模架构：运营数据实时计算 + 科研数据离线分析</div>
+            <div class="mi">科研数据专区：自动脱敏 + 伦理合规审查流程 + 数据使用审计追踪</div>
+          </div>
+        </div>
+
+        <!-- 7. AI 平台 -->
+        <div class="module-card">
+          <div class="mod-header">
+            <span class="mod-num">7</span>
+            <span class="mod-title">AI 平台</span>
+          </div>
+          <div class="mod-items">
+            <div class="mi">统一模型训练平台（MLOps）：数据标注 → 训练 → 评测 → 部署 → A/B 测试全流程</div>
+            <div class="mi">智能导诊 / 预问诊：基于大语言模型的人机对话式症状采集与科室推荐</div>
+            <div class="mi">影像 / 病理 AI 辅诊 + 运营管理预测：床位占用预测、手术排程优化、急诊流量预警</div>
+          </div>
+        </div>
+
+        <!-- 8. 互联互通 -->
+        <div class="module-card">
+          <div class="mod-header">
+            <span class="mod-num">8</span>
+            <span class="mod-title">互联互通</span>
+          </div>
+          <div class="mod-items">
+            <div class="mi">区域全民健康信息平台对接：电子健康档案调阅、双向转诊、检查检验结果互认</div>
+            <div class="mi">医保电子凭证 + DRG / DIP 支付改革对接：实时预结算、病案首页智能质控</div>
+            <div class="mi">互联网医院平台：在线复诊 → 电子处方流转 → 药品配送到家全链路打通</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 底部 KPI 指标 -->
+  <div class="kpi-bar">
+    <span class="kpi-label">📊 关键目标指标 KPI</span>
+    <div class="kpi-item">
+      <span class="kpi-key">互联互通成熟度</span>
+      <span class="kpi-arrow">→</span>
+      <span class="kpi-val">四级甲等</span>
+    </div>
+    <div class="kpi-item">
+      <span class="kpi-key">电子病历评级</span>
+      <span class="kpi-arrow">→</span>
+      <span class="kpi-val">六级</span>
+    </div>
+    <div class="kpi-item">
+      <span class="kpi-key">患者满意度</span>
+      <span class="kpi-arrow">→</span>
+      <span class="kpi-val">≥ 95%</span>
+    </div>
+    <div class="kpi-item">
+      <span class="kpi-key">AI 辅诊覆盖率</span>
+      <span class="kpi-arrow">→</span>
+      <span class="kpi-val">80%</span>
+    </div>
+    <div class="kpi-item">
+      <span class="kpi-key">处方前置审核拦截率</span>
+      <span class="kpi-arrow">→</span>
+      <span class="kpi-val">≥ 95%</span>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>
